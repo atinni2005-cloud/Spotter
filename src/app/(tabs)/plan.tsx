@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert } from '../../lib/alert';
 import { Button, Card, ErrorText } from '../../components/ui';
 import { generatePlan } from '../../lib/api';
 import { energyAdvice } from '../../lib/energy';

@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert } from '../../lib/alert';
 import { RecipeView } from '../../components/RecipeView';
 import { Button, Card, ErrorText, ProgressBar } from '../../components/ui';
 import { type MealIdea, type MealSuggestion, suggestMeal } from '../../lib/api';
@@ -120,7 +121,7 @@ export default function Eat() {
         <View style={styles.headerRow}>
           <Text style={styles.cardLabel}>TODAY</Text>
           <Pressable onPress={() => router.push('/nutrition-settings')} hitSlop={8}>
-            <Text style={styles.link}>{targets ? 'Targets & reminder' : 'Set targets'}</Text>
+            <Text style={styles.link}>{targets ? (Platform.OS === 'web' ? 'Targets' : 'Targets & reminder') : 'Set targets'}</Text>
           </Pressable>
         </View>
         <ProgressBar label="Calories" value={totals.calories} target={targets?.calories ?? null} unit="kcal" />
@@ -142,7 +143,7 @@ export default function Eat() {
             </Text>
             <Button title="Add height & weight" onPress={() => router.push('/nutrition-settings')} />
           </>
-        ) : (
+        ) : Platform.OS === 'web' ? null : (
           <Text style={styles.muted}>
             {reminder
               ? `Meal reminder at ${formatTime(reminder)} if you're short.`

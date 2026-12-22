@@ -1,6 +1,7 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert } from '../../lib/alert';
 import { Button, Card, ErrorText, Input, Screen } from '../../components/ui';
 import { type SwapOption, swapExercise } from '../../lib/api';
 import { startOfTodayIso } from '../../lib/nutrition';

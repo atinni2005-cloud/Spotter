@@ -22,6 +22,7 @@ import type Anthropic from "npm:@anthropic-ai/sdk@1";
 import { anthropic, FALLBACK, MODEL } from "../_shared/claude.ts";
 import { describeNutrition, GOAL_LABEL, loadProfile, loadTodayNutrition, type Profile } from "../_shared/context.ts";
 import { corsHeaders, json } from "../_shared/cors.ts";
+import { checkDailyLimit } from "../_shared/quota.ts";
 import { getUserContext } from "../_shared/supabase.ts";
 
 const MAX_IMAGE_BASE64 = 6_000_000;
@@ -311,6 +312,8 @@ Deno.serve(async (req) => {
 
   const ctx = await getUserContext(req);
   if (!ctx) return json({ error: "Not signed in" }, 401);
+  const overLimit = await checkDailyLimit(ctx);
+  if (overLimit) return overLimit;
 
   let body: Record<string, unknown>;
   try {

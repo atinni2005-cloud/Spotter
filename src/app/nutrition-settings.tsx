@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { Button, Card, Chip, ErrorText, Input, Label, Screen } from '../components/ui';
 import { CM_PER_IN, formatTime, LB_PER_KG, REMINDER_TIMES, suggestTargets } from '../lib/nutrition';
 import { ensureNotificationPermission, refreshMealRemindersFromDb } from '../lib/reminders';
@@ -94,7 +94,7 @@ export default function NutritionSettings() {
       return setError(err.message);
     }
     let blocked = false;
-    if (reminder) {
+    if (reminder && Platform.OS !== 'web') {
       const allowed = await ensureNotificationPermission();
       if (!allowed) {
         blocked = true;
@@ -146,16 +146,21 @@ export default function NutritionSettings() {
         </View>
       </Card>
 
-      <Label>Meal reminder</Label>
-      <Text style={styles.muted}>
-        If you're short on protein or calories at this time, Spotter sends you a meal idea that fills the gap.
-      </Text>
-      <View style={styles.row}>
-        <Chip label="Off" selected={reminder === null} onPress={() => setReminder(null)} />
-        {REMINDER_TIMES.map((t) => (
-          <Chip key={t} label={formatTime(t)} selected={reminder === t} onPress={() => setReminder(t)} />
-        ))}
-      </View>
+      {/* Reminders are phone notifications, which the web version can't send. */}
+      {Platform.OS !== 'web' ? (
+        <>
+          <Label>Meal reminder</Label>
+          <Text style={styles.muted}>
+            If you're short on protein or calories at this time, Spotter sends you a meal idea that fills the gap.
+          </Text>
+          <View style={styles.row}>
+            <Chip label="Off" selected={reminder === null} onPress={() => setReminder(null)} />
+            {REMINDER_TIMES.map((t) => (
+              <Chip key={t} label={formatTime(t)} selected={reminder === t} onPress={() => setReminder(t)} />
+            ))}
+          </View>
+        </>
+      ) : null}
 
       <ErrorText>{error}</ErrorText>
       {notice ? <Text style={styles.notice}>{notice}</Text> : null}

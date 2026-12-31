@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Alert } from '../../lib/alert';
 import { ChatText } from '../../components/ChatText';
+import { DietTrendBanner } from '../../components/DietTrendBanner';
 import { streamCoach } from '../../lib/api';
 import { supabase } from '../../lib/supabase';
 import { colors, radius, space } from '../../lib/theme';
@@ -141,6 +142,7 @@ export default function Coach() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
     >
+      <DietTrendBanner profile={profile} />
       {loadingHistory ? (
         <View style={styles.center}>
           <ActivityIndicator color={colors.accent} />

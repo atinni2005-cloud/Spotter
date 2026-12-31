@@ -30,6 +30,7 @@ export type Profile = {
   birth_year: number | null;
   height_cm: number | null;
   weight_kg: number | null;
+  goal_weight_kg: number | null;
   calorie_target: number | null;
   protein_target_g: number | null;
   carbs_target_g: number | null;

@@ -11,6 +11,8 @@ import {
   goalProgress,
   type LiftProgress,
   liftProgress,
+  type MuscleProgress,
+  muscleProgress,
   type LoggedSet,
   localDateKey,
   toDisplayWeight,
@@ -26,6 +28,8 @@ export default function ProgressScreen() {
   const [loading, setLoading] = useState(true);
   const [weights, setWeights] = useState<WeightLog[]>([]);
   const [lifts, setLifts] = useState<LiftProgress[]>([]);
+  const [muscles, setMuscles] = useState<MuscleProgress[]>([]);
+  const [weightOpen, setWeightOpen] = useState(false);
   const [diet, setDiet] = useState<DietTrend | null>(null);
   const [weightInput, setWeightInput] = useState('');
   const [goalInput, setGoalInput] = useState('');
@@ -54,6 +58,7 @@ export default function ProgressScreen() {
       return { ...s, target_reps: target } as LoggedSet;
     });
     setLifts(liftProgress(sets, units));
+    setMuscles(muscleProgress(sets));
     setDiet(dietRes);
     setLoading(false);
   }, [profile, units]);
@@ -123,6 +128,13 @@ export default function ProgressScreen() {
 
   const goalKg = profile?.goal_weight_kg ? Number(profile.goal_weight_kg) : null;
   const goal = goalProgress(weights, goalKg, units);
+  // Body weight matters most for fat loss and muscle gain; others can turn it on.
+  const showWeight =
+    weightOpen ||
+    profile?.goal === 'lose_fat' ||
+    profile?.goal === 'build_muscle' ||
+    Boolean(goalKg) ||
+    weights.length > 0;
   const latest = weights[weights.length - 1];
   const loggedToday = latest?.logged_on === localDateKey(new Date());
   const fmt = (kg: number) => `${toDisplayWeight(kg, units)} ${units}`;
@@ -131,100 +143,12 @@ export default function ProgressScreen() {
     <Screen scroll edges={[]}>
       <ErrorText>{error}</ErrorText>
 
-      {/* ------------------------------ Goal ------------------------------ */}
-      <Label>Body weight goal</Label>
-      <Card style={{ gap: space.md }}>
-        {goalKg && !editingGoal ? (
-          <>
-            <View style={styles.rowBetween}>
-              <View>
-                <Text style={styles.small}>Your body weight now</Text>
-                <Text style={styles.big}>{latest ? fmt(latest.weight_kg) : '—'}</Text>
-              </View>
-              <Pressable onPress={() => setEditingGoal(true)} style={{ alignItems: 'flex-end' }}>
-                <Text style={styles.small}>Your goal</Text>
-                <Text style={styles.link}>{fmt(goalKg)} ✎</Text>
-              </Pressable>
-            </View>
-            {goal ? (
-              <>
-                <View style={styles.track}>
-                  <View style={[styles.fill, { width: `${goal.fraction * 100}%` }]} />
-                </View>
-                <Text style={styles.muted}>
-                  {Math.round(goal.fraction * 100)}% of the way from {fmt(goal.startKg)}
-                </Text>
-                <Text style={[styles.body, goal.status === 'wrong_way' && { color: colors.warn }]}>{goal.message}</Text>
-              </>
-            ) : (
-              <Text style={styles.body}>Log your body weight below to start tracking.</Text>
-            )}
-          </>
-        ) : (
-          <>
-            <Text style={styles.body}>
-              Track your body weight (what you weigh on a scale) toward a goal. I'll show how close you are and when
-              you'll get there.
-            </Text>
-            <View style={{ gap: space.xs }}>
-              <Text style={styles.fieldTitle}>1. The body weight you want to reach</Text>
-              <Text style={styles.small}>
-                For example, if you weigh 85 {units} now and want to lose 5 {units}, enter 80. Want to gain? Enter a
-                higher number.
-              </Text>
-              <View style={styles.inputRow}>
-                <Input
-                  style={{ flex: 1, minWidth: 0 }}
-                  value={goalInput}
-                  onChangeText={setGoalInput}
-                  keyboardType="decimal-pad"
-                  placeholder={
-                    profile?.weight_kg
-                      ? `e.g. ${Math.round(toDisplayWeight(Number(profile.weight_kg), units)) - 5}`
-                      : 'e.g. 80'
-                  }
-                  accessibilityLabel={`Goal body weight in ${units}`}
-                />
-                <Text style={styles.unit}>{units}</Text>
-                <Button title="Save" onPress={saveGoal} loading={busy === 'goal'} style={{ minWidth: 84 }} />
-              </View>
-            </View>
-          </>
-        )}
-
-        <View style={{ gap: space.xs }}>
-          <Text style={styles.fieldTitle}>
-            {goalKg && !editingGoal ? 'Log your body weight' : '2. Your body weight today'}
-          </Text>
-          <Text style={styles.small}>
-            {loggedToday
-              ? `Logged today: ${fmt(latest!.weight_kg)}. Enter a new number to change it.`
-              : 'Step on a scale (best in the morning, before eating) and enter the number. Do this a few times a week.'}
-          </Text>
-          <View style={styles.inputRow}>
-            <Input
-              style={{ flex: 1, minWidth: 0 }}
-              value={weightInput}
-              onChangeText={setWeightInput}
-              keyboardType="decimal-pad"
-              placeholder={profile?.weight_kg ? `e.g. ${toDisplayWeight(Number(profile.weight_kg), units)}` : 'e.g. 85'}
-              accessibilityLabel={`Today's body weight in ${units}`}
-            />
-            <Text style={styles.unit}>{units}</Text>
-            <Button
-              title="Log"
-              variant="secondary"
-              onPress={logWeight}
-              loading={busy === 'weight'}
-              style={{ minWidth: 84 }}
-            />
-          </View>
-        </View>
-        {weights.length > 1 ? <WeightChart logs={weights} goal={goal} goalKg={goalKg} units={units} /> : null}
-      </Card>
+      {/* ----------------------------- Muscles ---------------------------- */}
+      <Label>Muscles</Label>
+      <MuscleSection muscles={muscles} />
 
       {/* ---------------------------- Strength ---------------------------- */}
-      <Label>Strength</Label>
+      <Label>Exercises</Label>
       {lifts.length ? (
         lifts.slice(0, 8).map((l) => <LiftCard key={l.name} lift={l} units={units} />)
       ) : (
@@ -234,6 +158,110 @@ export default function ProgressScreen() {
             to go heavier.
           </Text>
         </Card>
+      )}
+
+      {/* --------------------------- Body weight -------------------------- */}
+      {showWeight ? (
+        <>
+          <Label>Body weight goal</Label>
+          <Card style={{ gap: space.md }}>
+            {goalKg && !editingGoal ? (
+              <>
+                <View style={styles.rowBetween}>
+                  <View>
+                    <Text style={styles.small}>Your body weight now</Text>
+                    <Text style={styles.big}>{latest ? fmt(latest.weight_kg) : '—'}</Text>
+                  </View>
+                  <Pressable onPress={() => setEditingGoal(true)} style={{ alignItems: 'flex-end' }}>
+                    <Text style={styles.small}>Your goal</Text>
+                    <Text style={styles.link}>{fmt(goalKg)} ✎</Text>
+                  </Pressable>
+                </View>
+                {goal ? (
+                  <>
+                    <View style={styles.track}>
+                      <View style={[styles.fill, { width: `${goal.fraction * 100}%` }]} />
+                    </View>
+                    <Text style={styles.muted}>
+                      {Math.round(goal.fraction * 100)}% of the way from {fmt(goal.startKg)}
+                    </Text>
+                    <Text style={[styles.body, goal.status === 'wrong_way' && { color: colors.warn }]}>
+                      {goal.message}
+                    </Text>
+                  </>
+                ) : (
+                  <Text style={styles.body}>Log your body weight below to start tracking.</Text>
+                )}
+              </>
+            ) : (
+              <>
+                <Text style={styles.body}>
+                  Track your body weight (what you weigh on a scale) toward a goal. I'll show how close you are and when
+                  you'll get there.
+                </Text>
+                <View style={{ gap: space.xs }}>
+                  <Text style={styles.fieldTitle}>1. The body weight you want to reach</Text>
+                  <Text style={styles.small}>
+                    For example, if you weigh 85 {units} now and want to lose 5 {units}, enter 80. Want to gain? Enter a
+                    higher number.
+                  </Text>
+                  <View style={styles.inputRow}>
+                    <Input
+                      style={{ flex: 1, minWidth: 0 }}
+                      value={goalInput}
+                      onChangeText={setGoalInput}
+                      keyboardType="decimal-pad"
+                      placeholder={
+                        profile?.weight_kg
+                          ? `e.g. ${Math.round(toDisplayWeight(Number(profile.weight_kg), units)) - 5}`
+                          : 'e.g. 80'
+                      }
+                      accessibilityLabel={`Goal body weight in ${units}`}
+                    />
+                    <Text style={styles.unit}>{units}</Text>
+                    <Button title="Save" onPress={saveGoal} loading={busy === 'goal'} style={{ minWidth: 84 }} />
+                  </View>
+                </View>
+              </>
+            )}
+
+            <View style={{ gap: space.xs }}>
+              <Text style={styles.fieldTitle}>
+                {goalKg && !editingGoal ? 'Log your body weight' : '2. Your body weight today'}
+              </Text>
+              <Text style={styles.small}>
+                {loggedToday
+                  ? `Logged today: ${fmt(latest!.weight_kg)}. Enter a new number to change it.`
+                  : 'Step on a scale (best in the morning, before eating) and enter the number. Do this a few times a week.'}
+              </Text>
+              <View style={styles.inputRow}>
+                <Input
+                  style={{ flex: 1, minWidth: 0 }}
+                  value={weightInput}
+                  onChangeText={setWeightInput}
+                  keyboardType="decimal-pad"
+                  placeholder={
+                    profile?.weight_kg ? `e.g. ${toDisplayWeight(Number(profile.weight_kg), units)}` : 'e.g. 85'
+                  }
+                  accessibilityLabel={`Today's body weight in ${units}`}
+                />
+                <Text style={styles.unit}>{units}</Text>
+                <Button
+                  title="Log"
+                  variant="secondary"
+                  onPress={logWeight}
+                  loading={busy === 'weight'}
+                  style={{ minWidth: 84 }}
+                />
+              </View>
+            </View>
+            {weights.length > 1 ? <WeightChart logs={weights} goal={goal} goalKg={goalKg} units={units} /> : null}
+          </Card>
+        </>
+      ) : (
+        <Pressable onPress={() => setWeightOpen(true)}>
+          <Text style={styles.link}>+ Track your body weight too</Text>
+        </Pressable>
       )}
 
       {/* ------------------------------ Diet ------------------------------ */}
@@ -273,6 +301,95 @@ export default function ProgressScreen() {
         ) : null}
       </Card>
     </Screen>
+  );
+}
+
+function MuscleSection({ muscles }: { muscles: MuscleProgress[] }) {
+  const [selected, setSelected] = useState<string | null>(null);
+  if (!muscles.length) {
+    return (
+      <Card>
+        <Text style={styles.body}>
+          Log your sets during a workout (Plan tab → Start workout). You'll see how each muscle group (chest, back, legs
+          and more) is getting stronger week by week.
+        </Text>
+      </Card>
+    );
+  }
+  const current = muscles.find((m) => m.muscle === selected) ?? muscles[0];
+  const weekLabel = (w: string) => {
+    const [y, mo, d] = w.split('-').map(Number);
+    return `Week of ${new Date(y, mo - 1, d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
+  };
+  const trendColor = (m: MuscleProgress) =>
+    m.trend === 'up' ? colors.accent : m.trend === 'down' ? colors.warn : colors.muted;
+  const pct = (v: number) => `${v > 0 ? '+' : ''}${Math.round(v)}%`;
+
+  return (
+    <>
+      <View style={styles.tiles}>
+        {muscles.map((m) => {
+          const active = m.muscle === current.muscle;
+          return (
+            <Pressable
+              key={m.muscle}
+              onPress={() => setSelected(m.muscle)}
+              style={[styles.tile, active && { borderColor: colors.accent }]}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+            >
+              <Text style={styles.tileName}>{m.muscle}</Text>
+              <Text style={styles.tileValue}>{m.weeks.length > 1 ? pct(m.changePct) : 'New'}</Text>
+              {m.weeks.length > 1 ? (
+                <Sparkline values={m.weeks.map((w) => w.strengthPct)} width={110} height={28} color={trendColor(m)} />
+              ) : (
+                <View style={{ height: 28 }} />
+              )}
+              <Text style={styles.small}>{m.setsPerWeek} sets a week</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <Card style={{ gap: space.sm }}>
+        <Text style={styles.headline}>
+          {current.muscle}:{' '}
+          {current.weeks.length > 1
+            ? current.changePct > 0
+              ? `${Math.round(current.changePct)}% stronger since you started`
+              : current.changePct < 0
+                ? `${Math.abs(Math.round(current.changePct))}% weaker than when you started`
+                : 'same strength as when you started'
+            : 'trained for 1 week so far'}
+        </Text>
+        {current.weeks.length > 1 ? (
+          <LineChart
+            points={current.weeks.map((w) => {
+              const [y, mo, d] = w.week.split('-').map(Number);
+              return { x: new Date(y, mo - 1, d).getTime(), y: w.strengthPct, label: weekLabel(w.week) };
+            })}
+            formatY={(v) => pct(v)}
+            target={0}
+          />
+        ) : (
+          <Text style={styles.muted}>Keep logging and the chart appears after your second week.</Text>
+        )}
+        <Text style={styles.fieldTitle}>Sets per week</Text>
+        <BarChart
+          height={110}
+          bars={current.weeks
+            .slice(-12)
+            .map((w) => ({ label: weekLabel(w.week).replace('Week of ', ''), value: w.sets }))}
+          formatY={(v) => `${Math.round(v)}`}
+        />
+        <Text style={styles.small}>
+          Strength is worked out from your best set of each exercise every week, compared with your first week. It shows
+          strength, not muscle size. Based on: {current.exercises.slice(0, 5).join(', ')}
+          {current.exercises.length > 5 ? ` and ${current.exercises.length - 5} more` : ''}. Tap a chart for exact
+          values.
+        </Text>
+      </Card>
+    </>
   );
 }
 
@@ -454,5 +571,17 @@ const styles = StyleSheet.create({
   liftName: { color: colors.text, fontSize: 16, fontWeight: '700', flex: 1 },
   badge: { borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: space.sm, paddingVertical: 2 },
   badgeText: { fontSize: 12, fontWeight: '800' },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  tile: {
+    width: '48.5%',
+    backgroundColor: colors.card,
+    borderColor: colors.border,
+    borderWidth: 1,
+    borderRadius: radius.md,
+    padding: space.md,
+    gap: 2,
+  },
+  tileName: { color: colors.muted, fontSize: 13, fontWeight: '700' },
+  tileValue: { color: colors.text, fontSize: 22, fontWeight: '800' },
   chips: { flexDirection: 'row', gap: space.sm },
 });

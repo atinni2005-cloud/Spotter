@@ -426,3 +426,117 @@ export function dietTrend(meals: MealRow[], targets: Targets, now = new Date()):
     daily,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Muscle groups: strength and sets per week, from logged sets
+// ---------------------------------------------------------------------------
+
+export type Muscle = 'Chest' | 'Back' | 'Shoulders' | 'Arms' | 'Legs' | 'Core';
+export const MUSCLES: Muscle[] = ['Chest', 'Back', 'Shoulders', 'Legs', 'Arms', 'Core'];
+
+// Checked in this order, so "leg curl" is Legs and "leg raise" is Core.
+const MUSCLE_RULES: [Muscle, RegExp][] = [
+  [
+    'Core',
+    /plank|crunch|sit-?up|\babs?\b|hanging|leg raise|knee raise|russian twist|wood ?chop|pallof|ab wheel|rollout|dead ?bug|hollow/i,
+  ],
+  [
+    'Shoulders',
+    /lateral raise|side raise|front raise|rear delt|reverse fly|face pull|overhead press|shoulder|military|arnold|upright row|\bohp\b|delt/i,
+  ],
+  [
+    'Legs',
+    /squat|\blegs?\b|lunge|calf|calves|hip thrust|glute|hamstring|quad|romanian|\brdl\b|stiff|step-?up|hack|good morning|adductor|abductor/i,
+  ],
+  ['Back', /deadlift|row|pull-?up|chin|\blats?\b|pull-?down|shrug|back extension|hyperextension|superman/i],
+  ['Chest', /bench|chest|push-?up|\bfly|flye|pec|\bdips?\b|incline|decline|floor press|\bpress\b/i],
+  ['Arms', /curl|tricep|bicep|skull|extension|push-?down|hammer|kickback|close-grip|preacher|forearm|wrist/i],
+];
+
+export function muscleOf(exercise: string): Muscle | null {
+  for (const [m, re] of MUSCLE_RULES) if (re.test(exercise)) return m;
+  return null;
+}
+
+/** Monday of the week (local time) as "YYYY-MM-DD". */
+export function weekKey(d: Date): string {
+  const day = (d.getDay() + 6) % 7;
+  return localDateKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() - day));
+}
+
+export type MuscleWeek = {
+  week: string;
+  /** Strength vs the first week this muscle was trained, in % (0 = same, 10 = 10% stronger). */
+  strengthPct: number;
+  /** Working sets logged that week. */
+  sets: number;
+};
+
+export type MuscleProgress = {
+  muscle: Muscle;
+  weeks: MuscleWeek[];
+  /** Latest strength change vs the start, in %. */
+  changePct: number;
+  /** Average sets per week over the last 4 weeks with training. */
+  setsPerWeek: number;
+  exercises: string[];
+  trend: 'up' | 'flat' | 'down' | 'new';
+};
+
+/**
+ * Per muscle group, a weekly strength score: for each exercise, its best set
+ * that week (estimated max, or reps for bodyweight moves) compared with its
+ * first week, averaged across the muscle's exercises.
+ */
+export function muscleProgress(sets: LoggedSet[]): MuscleProgress[] {
+  type Best = Map<string, Map<string, number>>; // exercise -> week -> best metric
+  const byMuscle = new Map<Muscle, { best: Best; sets: Map<string, number> }>();
+
+  for (const s of sets) {
+    const muscle = muscleOf(s.exercise_name);
+    if (!muscle || !(s.reps && s.reps > 0)) continue;
+    const week = weekKey(new Date(s.created_at));
+    const w = Number(s.weight) || 0;
+    const metric = w > 0 ? e1rm(w, s.reps) : s.reps;
+    const entry = byMuscle.get(muscle) ?? { best: new Map(), sets: new Map() };
+    const name = s.exercise_name.trim().toLowerCase() + (w > 0 ? '' : ' (bw)');
+    const weeks = entry.best.get(name) ?? new Map<string, number>();
+    weeks.set(week, Math.max(weeks.get(week) ?? 0, metric));
+    entry.best.set(name, weeks);
+    entry.sets.set(week, (entry.sets.get(week) ?? 0) + 1);
+    byMuscle.set(muscle, entry);
+  }
+
+  const out: MuscleProgress[] = [];
+  for (const muscle of MUSCLES) {
+    const entry = byMuscle.get(muscle);
+    if (!entry) continue;
+    const allWeeks = [...entry.sets.keys()].sort();
+    const first = new Map<string, number>();
+    for (const [name, weeks] of entry.best) first.set(name, weeks.get([...weeks.keys()].sort()[0])!);
+
+    // Carry each exercise's latest best forward so a week that skips one lift doesn't dip.
+    const last = new Map<string, number>();
+    const weeks: MuscleWeek[] = allWeeks.map((week) => {
+      for (const [name, ws] of entry.best) if (ws.has(week)) last.set(name, ws.get(week)!);
+      const ratios = [...last.entries()].map(([name, v]) => v / first.get(name)!);
+      const avg = ratios.reduce((t, r) => t + r, 0) / ratios.length;
+      return { week, strengthPct: Math.round((avg - 1) * 1000) / 10, sets: entry.sets.get(week) ?? 0 };
+    });
+    const latest = weeks[weeks.length - 1];
+    const recent = weeks.slice(-4);
+    const prev = weeks.length >= 2 ? weeks[Math.max(0, weeks.length - 4)].strengthPct : null;
+    const delta = prev === null ? null : latest.strengthPct - prev;
+    out.push({
+      muscle,
+      weeks,
+      changePct: latest.strengthPct,
+      setsPerWeek: Math.round((recent.reduce((t, w) => t + w.sets, 0) / recent.length) * 10) / 10,
+      exercises: [
+        ...new Set(sets.filter((s) => muscleOf(s.exercise_name) === muscle).map((s) => s.exercise_name.trim())),
+      ],
+      trend: delta === null ? 'new' : delta >= 1 ? 'up' : delta <= -1 ? 'down' : 'flat',
+    });
+  }
+  return out;
+}

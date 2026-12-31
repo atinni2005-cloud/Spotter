@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { Button, Card, Chip, ErrorText, Input, Label, Screen } from '../components/ui';
-import { CM_PER_IN, formatTime, LB_PER_KG, REMINDER_TIMES, suggestTargets } from '../lib/nutrition';
+import { CM_PER_IN, formatTime, LB_PER_KG, REMINDER_TIMES, goalPlan, suggestTargets } from '../lib/nutrition';
 import { ensureNotificationPermission, refreshMealRemindersFromDb } from '../lib/reminders';
 import { supabase } from '../lib/supabase';
 import { colors, space } from '../lib/theme';
@@ -54,14 +54,17 @@ export default function NutritionSettings() {
 
   function workOut() {
     setError(null);
-    const t = suggestTargets({
+    const stats = {
       sex,
       birth_year: num(birthYear),
       height_cm: heightCm,
       weight_kg: weightKg,
       goal: profile?.goal ?? null,
       days_per_week: profile?.days_per_week ?? null,
-    } as Pick<Profile, 'sex' | 'birth_year' | 'height_cm' | 'weight_kg' | 'goal' | 'days_per_week'>);
+    } as Pick<Profile, 'sex' | 'birth_year' | 'height_cm' | 'weight_kg' | 'goal' | 'days_per_week'>;
+    // With a goal body weight, aim for it at a safe pace; otherwise use the general goal.
+    const goalKg = profile?.goal_weight_kg ? Number(profile.goal_weight_kg) : null;
+    const t = (goalKg ? goalPlan(stats, goalKg)?.targets : null) ?? suggestTargets(stats);
     if (!t) return setError('Fill in sex, birth year, height and weight first.');
     setCalories(String(t.calories));
     setProtein(String(t.protein_g));

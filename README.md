@@ -30,6 +30,13 @@ Not yet: reading sleep from Apple Health or a watch. That needs a development bu
 - **Full recipes**: "Suggest a meal" now gives a full recipe: exact ingredient amounts, step-by-step cooking instructions, prep and cook time, and calories, protein, carbs and fat. Ingredient swaps update the amounts, steps and macros too.
 - **Saved recipes**: save a recipe you like with "Save recipe" and find it later under "Saved recipes" on the Eat tab. Tap "I ate this" to log it as a meal in one tap.
 
+## Progress tracking
+
+- **Progress tab**: set a goal weight and log your weight. A chart shows your weigh-ins, your goal line, how far along you are, and the date you'll reach your goal at your current pace (from the trend over the last 4 weeks).
+- **Strength**: every exercise you've logged shows its estimated one-rep max, how much it has gone up, and a chart over time. Spotter tells you when to add weight (every set at the top of the rep range), or how many more sessions it should take at your current pace.
+- **Diet trend**: each logged day gets a score out of 100 for how close it was to your calorie, protein, carb and fat targets. Spotter compares the last 7 days with the 7 before and says whether your diet is improving, steady or slipping, with charts for score, calories and protein. A big change also shows up as a notice at the top of the Coach tab (works on the website too).
+- Needs the `20261231000000_progress.sql` migration.
+
 ## How it fits together
 
 ```

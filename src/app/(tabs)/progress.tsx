@@ -2,6 +2,8 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { loadDietTrend } from '../../components/DietTrendBanner';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { GoalTargetsCard, SNOOZE_KEY } from '../../components/GoalTargetsCard';
 import { BarChart, LineChart, Sparkline } from '../../components/Charts';
 import { Button, Card, Chip, ErrorText, Input, Label, Screen } from '../../components/ui';
 import { profileTargets, type Targets } from '../../lib/nutrition';
@@ -113,6 +115,7 @@ export default function ProgressScreen() {
     setBusy(null);
     if (err) return setError(err.message);
     setEditingGoal(false);
+    await AsyncStorage.removeItem(SNOOZE_KEY);
     setGoalInput('');
     await refreshProfile();
     await load();
@@ -257,6 +260,15 @@ export default function ProgressScreen() {
             </View>
             {weights.length > 1 ? <WeightChart logs={weights} goal={goal} goalKg={goalKg} units={units} /> : null}
           </Card>
+          {goalKg && profile && !editingGoal ? (
+            <GoalTargetsCard
+              key={goalKg}
+              profile={profile}
+              goalKg={goalKg}
+              ratePerWeek={goal?.status === 'need_data' ? null : (goal?.ratePerWeek ?? null)}
+              onChanged={refreshProfile}
+            />
+          ) : null}
         </>
       ) : (
         <Pressable onPress={() => setWeightOpen(true)}>

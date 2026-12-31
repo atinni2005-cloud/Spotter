@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { isConfigured } from '../lib/supabase';
 import { colors } from '../lib/theme';
@@ -64,17 +64,25 @@ function MissingConfig() {
   );
 }
 
+// On a laptop or desktop browser, keep the app phone-width and centred.
+const webFrame =
+  Platform.OS === 'web'
+    ? { flex: 1, width: '100%' as const, maxWidth: 520, alignSelf: 'center' as const, backgroundColor: colors.bg }
+    : { flex: 1 };
+
 export default function RootLayout() {
   return (
-    <SafeAreaProvider>
+    <SafeAreaProvider style={{ backgroundColor: colors.bg }}>
       <StatusBar style="light" />
-      {isConfigured ? (
-        <AuthProvider>
-          <RootNavigator />
-        </AuthProvider>
-      ) : (
-        <MissingConfig />
-      )}
+      <View style={webFrame}>
+        {isConfigured ? (
+          <AuthProvider>
+            <RootNavigator />
+          </AuthProvider>
+        ) : (
+          <MissingConfig />
+        )}
+      </View>
     </SafeAreaProvider>
   );
 }

@@ -1,6 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Text } from 'react-native';
+import { Text } from 'react-native';
+import { Alert } from '../../lib/alert';
 import { RecipeView } from '../../components/RecipeView';
 import { Button, Card, ErrorText, Screen } from '../../components/ui';
 import type { MealIdea } from '../../lib/api';

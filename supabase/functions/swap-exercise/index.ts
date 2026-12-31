@@ -10,6 +10,7 @@
 import { anthropic, FALLBACK, MODEL } from "../_shared/claude.ts";
 import { describeProfile, loadProfile } from "../_shared/context.ts";
 import { corsHeaders, json } from "../_shared/cors.ts";
+import { checkDailyLimit } from "../_shared/quota.ts";
 import { getUserContext } from "../_shared/supabase.ts";
 
 const optionsSchema = {
@@ -59,6 +60,8 @@ Deno.serve(async (req) => {
 
   const ctx = await getUserContext(req);
   if (!ctx) return json({ error: "Not signed in" }, 401);
+  const overLimit = await checkDailyLimit(ctx);
+  if (overLimit) return overLimit;
 
   let body: Record<string, unknown>;
   try {

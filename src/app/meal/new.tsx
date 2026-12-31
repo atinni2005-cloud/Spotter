@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Image, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
+import { Alert } from '../../lib/alert';
 import { Button, Card, ErrorText, Input, Label, Screen } from '../../components/ui';
 import { analyzeMeal, type MealEstimate } from '../../lib/api';
 import { pickMealPhoto, type Source } from '../../lib/media';

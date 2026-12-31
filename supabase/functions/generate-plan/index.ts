@@ -6,6 +6,7 @@
 import { loadProfile, loadRecentEnergy } from "../_shared/context.ts";
 import { corsHeaders, json } from "../_shared/cors.ts";
 import { generateAndSavePlan } from "../_shared/plan.ts";
+import { checkDailyLimit } from "../_shared/quota.ts";
 import { getUserContext } from "../_shared/supabase.ts";
 
 Deno.serve(async (req) => {
@@ -14,6 +15,8 @@ Deno.serve(async (req) => {
 
   const ctx = await getUserContext(req);
   if (!ctx) return json({ error: "Not signed in" }, 401);
+  const overLimit = await checkDailyLimit(ctx);
+  if (overLimit) return overLimit;
 
   let notes = "";
   try {

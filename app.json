@@ -21,7 +21,12 @@
       "package": "com.spotter.app"
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "output": "single",
+      "name": "Spotter",
+      "shortName": "Spotter",
+      "themeColor": "#0E0F12",
+      "backgroundColor": "#0E0F12"
     },
     "scheme": "spotter",
     "plugins": [

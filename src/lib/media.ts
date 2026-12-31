@@ -1,8 +1,7 @@
-import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
-import * as VideoThumbnails from 'expo-video-thumbnails';
 import { supabase } from './supabase';
+import { grabFrame, readVideoBytes } from './videoFrames';
 
 export type Source = 'camera' | 'library';
 
@@ -68,7 +67,7 @@ export async function extractFrames(video: PickedVideo, count = 10): Promise<{ t
     // Skip the very first and last moments, which are usually walking in and out of frame.
     const time = Math.round(duration * ((i + 0.5) / count));
     try {
-      const thumb = await VideoThumbnails.getThumbnailAsync(video.uri, { time, quality: 0.7 });
+      const thumb = await grabFrame(video.uri, time);
       frames.push({ t: time / 1000, data: await toJpegBase64(thumb.uri, 768, thumb.width) });
     } catch {
       // A frame near the end can fail on some videos; the others are enough.
@@ -81,7 +80,7 @@ export async function extractFrames(video: PickedVideo, count = 10): Promise<{ t
 export async function uploadSetVideo(userId: string, video: PickedVideo): Promise<string> {
   const ext = video.mimeType === 'video/quicktime' ? 'mov' : 'mp4';
   const path = `${userId}/${Date.now()}.${ext}`;
-  const bytes = await new File(video.uri).arrayBuffer();
+  const bytes = await readVideoBytes(video.uri);
   const { error } = await supabase.storage.from('form-videos').upload(path, bytes, { contentType: video.mimeType });
   if (error) throw new Error(`Upload failed: ${error.message}`);
   return path;

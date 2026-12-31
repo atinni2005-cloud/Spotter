@@ -84,6 +84,23 @@ npx expo start
 
 Scan the QR code with your phone's camera (iOS) or the Expo Go app (Android).
 
+### 4. Web version (let anyone try it)
+
+Spotter also runs in a web browser, so testers can open a link on any phone or computer with nothing to install. It's hosted for free on EAS Hosting.
+
+```bash
+npx expo export --platform web      # builds the site into dist/ (uses your .env.local)
+npx eas-cli@latest deploy --prod    # first time: log in, then pick a name, e.g. spotter -> https://spotter.expo.app
+```
+
+Run both lines again whenever you want to publish a new version.
+
+What's different on the web: meal reminders are hidden (browsers can't get Spotter's phone notifications), and pop-up confirmations use the browser's own OK/Cancel box. Everything else, including the coach, plans, workout logging, meal photos and form checks, works the same.
+
+### Daily AI limit
+
+Every person gets up to 40 AI requests a day (coach messages, plans, meal photos and ideas, form checks and swaps) so testers can't run up your Claude bill. Run `supabase/migrations/20261222000000_ai_daily_limit.sql` in the SQL Editor to turn it on. To change the number, edit `daily_limit` in that file and run it again. Also set a monthly spending limit in the Anthropic Console as a backstop.
+
 ## Project layout
 
 ```

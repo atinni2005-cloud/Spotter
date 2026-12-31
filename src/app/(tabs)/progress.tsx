@@ -69,7 +69,8 @@ export default function ProgressScreen() {
   async function logWeight() {
     const value = parse(weightInput);
     const kg = fromDisplayWeight(value, units);
-    if (!Number.isFinite(value) || kg < 30 || kg > 300) return setError('Enter your weight as a number.');
+    if (!Number.isFinite(value) || kg < 30 || kg > 300)
+      return setError(`Enter your body weight in ${units}, e.g. 82.5.`);
     if (!session) return;
     setError(null);
     setBusy('weight');
@@ -89,7 +90,8 @@ export default function ProgressScreen() {
   async function saveGoal() {
     const value = parse(goalInput);
     const kg = fromDisplayWeight(value, units);
-    if (!Number.isFinite(value) || kg < 30 || kg > 300) return setError('Enter your goal weight as a number.');
+    if (!Number.isFinite(value) || kg < 30 || kg > 300)
+      return setError(`Enter the body weight you want to reach in ${units}, e.g. 80.`);
     if (!session) return;
     setError(null);
     setBusy('goal');
@@ -130,14 +132,18 @@ export default function ProgressScreen() {
       <ErrorText>{error}</ErrorText>
 
       {/* ------------------------------ Goal ------------------------------ */}
-      <Label>Goal</Label>
+      <Label>Body weight goal</Label>
       <Card style={{ gap: space.md }}>
         {goalKg && !editingGoal ? (
           <>
             <View style={styles.rowBetween}>
-              <Text style={styles.big}>{latest ? fmt(latest.weight_kg) : '—'}</Text>
-              <Pressable onPress={() => setEditingGoal(true)}>
-                <Text style={styles.link}>Goal {fmt(goalKg)} ✎</Text>
+              <View>
+                <Text style={styles.small}>Your body weight now</Text>
+                <Text style={styles.big}>{latest ? fmt(latest.weight_kg) : '—'}</Text>
+              </View>
+              <Pressable onPress={() => setEditingGoal(true)} style={{ alignItems: 'flex-end' }}>
+                <Text style={styles.small}>Your goal</Text>
+                <Text style={styles.link}>{fmt(goalKg)} ✎</Text>
               </Pressable>
             </View>
             {goal ? (
@@ -151,42 +157,68 @@ export default function ProgressScreen() {
                 <Text style={[styles.body, goal.status === 'wrong_way' && { color: colors.warn }]}>{goal.message}</Text>
               </>
             ) : (
-              <Text style={styles.body}>Log your weight below to start tracking.</Text>
+              <Text style={styles.body}>Log your body weight below to start tracking.</Text>
             )}
           </>
         ) : (
           <>
             <Text style={styles.body}>
-              What weight are you aiming for? I'll show how close you are and when you'll get there.
+              Track your body weight (what you weigh on a scale) toward a goal. I'll show how close you are and when
+              you'll get there.
             </Text>
-            <View style={styles.inputRow}>
-              <Input
-                style={{ flex: 1 }}
-                value={goalInput}
-                onChangeText={setGoalInput}
-                keyboardType="decimal-pad"
-                placeholder={`Goal weight (${units})`}
-              />
-              <Button title="Save" onPress={saveGoal} loading={busy === 'goal'} style={{ minWidth: 90 }} />
+            <View style={{ gap: space.xs }}>
+              <Text style={styles.fieldTitle}>1. The body weight you want to reach</Text>
+              <Text style={styles.small}>
+                For example, if you weigh 85 {units} now and want to lose 5 {units}, enter 80. Want to gain? Enter a
+                higher number.
+              </Text>
+              <View style={styles.inputRow}>
+                <Input
+                  style={{ flex: 1, minWidth: 0 }}
+                  value={goalInput}
+                  onChangeText={setGoalInput}
+                  keyboardType="decimal-pad"
+                  placeholder={
+                    profile?.weight_kg
+                      ? `e.g. ${Math.round(toDisplayWeight(Number(profile.weight_kg), units)) - 5}`
+                      : 'e.g. 80'
+                  }
+                  accessibilityLabel={`Goal body weight in ${units}`}
+                />
+                <Text style={styles.unit}>{units}</Text>
+                <Button title="Save" onPress={saveGoal} loading={busy === 'goal'} style={{ minWidth: 84 }} />
+              </View>
             </View>
           </>
         )}
 
-        <View style={styles.inputRow}>
-          <Input
-            style={{ flex: 1 }}
-            value={weightInput}
-            onChangeText={setWeightInput}
-            keyboardType="decimal-pad"
-            placeholder={loggedToday ? `Update today's weight (${units})` : `Today's weight (${units})`}
-          />
-          <Button
-            title="Log"
-            variant="secondary"
-            onPress={logWeight}
-            loading={busy === 'weight'}
-            style={{ minWidth: 90 }}
-          />
+        <View style={{ gap: space.xs }}>
+          <Text style={styles.fieldTitle}>
+            {goalKg && !editingGoal ? 'Log your body weight' : '2. Your body weight today'}
+          </Text>
+          <Text style={styles.small}>
+            {loggedToday
+              ? `Logged today: ${fmt(latest!.weight_kg)}. Enter a new number to change it.`
+              : 'Step on a scale (best in the morning, before eating) and enter the number. Do this a few times a week.'}
+          </Text>
+          <View style={styles.inputRow}>
+            <Input
+              style={{ flex: 1, minWidth: 0 }}
+              value={weightInput}
+              onChangeText={setWeightInput}
+              keyboardType="decimal-pad"
+              placeholder={profile?.weight_kg ? `e.g. ${toDisplayWeight(Number(profile.weight_kg), units)}` : 'e.g. 85'}
+              accessibilityLabel={`Today's body weight in ${units}`}
+            />
+            <Text style={styles.unit}>{units}</Text>
+            <Button
+              title="Log"
+              variant="secondary"
+              onPress={logWeight}
+              loading={busy === 'weight'}
+              style={{ minWidth: 84 }}
+            />
+          </View>
         </View>
         {weights.length > 1 ? <WeightChart logs={weights} goal={goal} goalKg={goalKg} units={units} /> : null}
       </Card>
@@ -409,6 +441,8 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.sm },
   inputRow: { flexDirection: 'row', gap: space.sm, alignItems: 'center' },
+  fieldTitle: { color: colors.text, fontSize: 15, fontWeight: '700' },
+  unit: { color: colors.muted, fontSize: 15, fontWeight: '700' },
   big: { color: colors.text, fontSize: 28, fontWeight: '800' },
   link: { color: colors.accent, fontWeight: '700' },
   body: { color: colors.text, fontSize: 15, lineHeight: 21 },
